@@ -53,6 +53,7 @@ class backup_edusharing_activity_structure_step extends backup_activity_structur
         // Define id annotations.
 
         // Define file annotations.
+        $edusharing->annotate_files('mod_edusharing', 'intro', null);
 
         // Return the root element (choice), wrapped into standard activity structure.
         return $this->prepare_activity_structure($edusharing);

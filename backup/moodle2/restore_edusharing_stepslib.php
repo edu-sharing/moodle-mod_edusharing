@@ -90,5 +90,7 @@ class restore_edusharing_activity_structure_step extends restore_activity_struct
      * @return void
      */
     protected function after_execute() {
+        // Restore the files embedded in the description.
+        $this->add_related_files('mod_edusharing', 'intro', null);
     }
 }
