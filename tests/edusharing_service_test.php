@@ -360,6 +360,87 @@ final class edusharing_service_test extends \advanced_testcase {
     }
 
     /**
+     * Builds a service whose node helper only mocks the given methods and whose auth key is fixed
+     *
+     * @param array $mockedmethods
+     * @return array the service and the node helper mock
+     */
+    private function get_service_with_auth_key(array $mockedmethods): array {
+        $basehelper     = new EduSharingHelperBase('www.url.de', 'pkey123', 'appid123');
+        $nodeconfig     = new EduSharingNodeHelperConfig(new UrlHandling(true));
+        $nodehelpermock = $this->getMockBuilder(EduSharingNodeHelper::class)
+            ->onlyMethods($mockedmethods)
+            ->setConstructorArgs([$basehelper, $nodeconfig])
+            ->getMock();
+        $utilsmock = $this->getMockBuilder(UtilityFunctions::class)
+            ->onlyMethods(['get_auth_key'])
+            ->getMock();
+        $utilsmock->method('get_auth_key')->willReturn('authKeyOfCurrentUser');
+        $service = new EduSharingService(new EduSharingAuthHelper($basehelper), $nodehelpermock, $utilsmock);
+        return [$service, $nodehelpermock];
+    }
+
+    /**
+     * Rendering 2 requests always carry a user id: the current user's one if none is given
+     *
+     * @return void
+     */
+    public function test_get_node_with_rendering_2_sends_auth_key_of_current_user(): void {
+        $usage = new Usage('nodeId', null, 'containerId', 'resourceId', 'usageId');
+        [$service, $nodehelpermock] = $this->get_service_with_auth_key(['getNodeByUsage']);
+        $nodehelpermock->expects($this->once())
+            ->method('getNodeByUsage')
+            ->with($usage, $this->anything(), null, 'authKeyOfCurrentUser', true)
+            ->willReturn([]);
+        $service->get_node(usage: $usage, rendering2: true);
+    }
+
+    /**
+     * A user id given explicitly wins over the current user's auth key
+     *
+     * @return void
+     */
+    public function test_get_node_with_rendering_2_keeps_given_user_id(): void {
+        $usage = new Usage('nodeId', null, 'containerId', 'resourceId', 'usageId');
+        [$service, $nodehelpermock] = $this->get_service_with_auth_key(['getNodeByUsage']);
+        $nodehelpermock->expects($this->once())
+            ->method('getNodeByUsage')
+            ->with($usage, $this->anything(), null, 'givenUser', true)
+            ->willReturn([]);
+        $service->get_node(usage: $usage, userid: 'givenUser', rendering2: true);
+    }
+
+    /**
+     * Legacy rendering requests are sent as the caller asks, without adding a user id
+     *
+     * @return void
+     */
+    public function test_get_node_without_rendering_2_adds_no_user_id(): void {
+        $usage = new Usage('nodeId', null, 'containerId', 'resourceId', 'usageId');
+        [$service, $nodehelpermock] = $this->get_service_with_auth_key(['getNodeByUsage']);
+        $nodehelpermock->expects($this->once())
+            ->method('getNodeByUsage')
+            ->with($usage, $this->anything(), null, null, false)
+            ->willReturn([]);
+        $service->get_node(usage: $usage);
+    }
+
+    /**
+     * The preview image request always carries a user id: the current user's one if none is given
+     *
+     * @return void
+     */
+    public function test_get_preview_image_sends_auth_key_of_current_user(): void {
+        $usage = new Usage('nodeId', null, 'containerId', 'resourceId', 'usageId');
+        [$service, $nodehelpermock] = $this->get_service_with_auth_key(['getPreview']);
+        $nodehelpermock->expects($this->once())
+            ->method('getPreview')
+            ->with($usage, $this->anything(), 'authKeyOfCurrentUser')
+            ->willReturn(new CurlResult('', 0, []));
+        $service->get_preview_image($usage);
+    }
+
+    /**
      * test_if_update_instance_calls_db_methods_and_calls_creation_method_with_proper_params
      *
      * @return void

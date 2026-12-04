@@ -248,6 +248,9 @@ class EduSharingService {
     /**
      * Function get_node
      *
+     * With rendering 2 the request always carries a user id (X-Edu-User-Id), so the repository
+     * applies that user's permissions: without one given, the current user's auth key is sent.
+     *
      * @param Usage $usage
      * @param array|null $renderingparams
      * @param string|null $userid
@@ -258,6 +261,9 @@ class EduSharingService {
      * @throws UsageDeletedException
      */
     public function get_node(Usage $usage, ?array $renderingparams = null, ?string $userid = null, bool $rendering2 = false): array {
+        if ($rendering2 && $userid === null) {
+            $userid = $this->utils->get_auth_key();
+        }
         return $this->nodehelper->getNodeByUsage(
             usage: $usage,
             renderingParams: $renderingparams,
@@ -285,6 +291,8 @@ class EduSharingService {
     /**
      * Function get_redirect_url
      *
+     * With rendering 2 the request always carries a user id, see get_node.
+     *
      * @param Usage $usage
      * @param string|null $userid
      * @param string $mode
@@ -294,7 +302,11 @@ class EduSharingService {
      * @throws UsageDeletedException
      */
     public function get_redirect_url(Usage $usage, ?string $userid = null, string $mode = 'content'): string {
-        return $this->nodehelper->getRedirectUrl($mode, $usage, [], $userid, $this->has_rendering_2());
+        $rendering2 = $this->has_rendering_2();
+        if ($rendering2 && $userid === null) {
+            $userid = $this->utils->get_auth_key();
+        }
+        return $this->nodehelper->getRedirectUrl($mode, $usage, [], $userid, $rendering2);
     }
 
     /**
@@ -706,12 +718,14 @@ class EduSharingService {
     /**
      * Function get_preview_image
      *
+     * The request always carries a user id (X-Edu-User-Id): without one given, the current user's auth key is sent.
+     *
      * @param Usage $usage
-     * @param string $userid
+     * @param string|null $userid
      * @return CurlResult
      */
-    public function get_preview_image(Usage $usage, string $userid): CurlResult {
-        return $this->nodehelper->getPreview(usage: $usage, userid: $userid);
+    public function get_preview_image(Usage $usage, ?string $userid = null): CurlResult {
+        return $this->nodehelper->getPreview(usage: $usage, userid: $userid ?? $this->utils->get_auth_key());
     }
 
     /**
