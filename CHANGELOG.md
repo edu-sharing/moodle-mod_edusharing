@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.0.11 - 2026-12-04]
+
+### Changed
+
+- Every request for rendering an edu-sharing object with Rendering Service 2 and every request for
+  a preview image now carries the id of the current user (X-Edu-User-Id), so the repository applies
+  that user's permissions, e.g. for objects with restricted access. The user id is now part of the
+  request signature (API client 11.0.1), which the repository has to support
+
 ## [11.0.10 - 2026-12-01]
 
 ### Fixed
